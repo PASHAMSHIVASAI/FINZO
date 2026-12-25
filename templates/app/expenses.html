@@ -1,0 +1,267 @@
+{% extends "base_app.html" %}
+{% from "app/_icons.html" import category_icon %}
+{% block title %}Expense Management{% endblock %}
+{% block page_title %}Expense Management{% endblock %}
+{% block page_subtitle %}Log daily expenses, search transactions, and filter by date, month, or category{% endblock %}
+
+{% block content %}
+<section class="kpi-grid-3">
+  <div class="kpi-card expense">
+    <div class="kpi-top">
+      <div class="kpi-label">Filtered Expenses Total</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums text-danger">{{ total_filtered|money(currency) }}</div>
+    <div class="kpi-foot">{{ records|length }} matching transactions</div>
+  </div>
+
+  <div class="kpi-card balance">
+    <div class="kpi-top">
+      <div class="kpi-label">Average Transaction</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums">{{ avg_tx|money(currency) }}</div>
+    <div class="kpi-foot">Across current filter results</div>
+  </div>
+
+  <div class="kpi-card savings">
+    <div class="kpi-top">
+      <div class="kpi-label">Expense Categories</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value">{{ categories|length }} Active</div>
+    <div class="kpi-foot">Food, Shopping, Transport, Rent &amp; more</div>
+  </div>
+</section>
+
+<section class="grid-sidebar-split">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon danger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Add Daily Expense</h2>
+          <p class="card-subtitle">Enter every transaction under your account</p>
+        </div>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('expenses.create') }}">
+      <div class="form-group">
+        <label class="form-label" for="exp_amount">Expense Amount ({{ currency }})</label>
+        <input class="form-control" type="number" step="0.01" min="0.01" id="exp_amount" name="amount" placeholder="e.g. 450" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="exp_category">Expense Category</label>
+        <select class="form-control" id="exp_category" name="category_id" required>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="exp_date">Date</label>
+          <input class="form-control" type="date" id="exp_date" name="expense_date" value="{{ today_iso }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="exp_pm">Payment Method</label>
+          <select class="form-control" id="exp_pm" name="payment_method" required>
+            {% for pm in payment_methods %}
+              <option value="{{ pm }}">{{ pm }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="exp_desc">Description</label>
+        <input class="form-control" type="text" id="exp_desc" name="description" placeholder="e.g. Grocery basket or metro pass">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span>Save Expense</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon navy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">All Expense Transactions</h2>
+          <p class="card-subtitle">Search or filter by specific date, month, or category</p>
+        </div>
+      </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('expenses.index') }}" class="filter-bar">
+      <div class="filter-item" style="flex:1; min-width:150px;">
+        <label for="f_search">Search</label>
+        <input class="form-control" type="text" id="f_search" name="search" placeholder="Description, category..." value="{{ filters.search }}">
+      </div>
+      <div class="filter-item">
+        <label for="f_date">Exact Date</label>
+        <input class="form-control" type="date" id="f_date" name="date" value="{{ filters.date }}">
+      </div>
+      <div class="filter-item">
+        <label for="f_month">Month</label>
+        <select class="form-control" id="f_month" name="month">
+          <option value="">All Months</option>
+          {% for m_num, m_name in months %}
+            <option value="{{ m_num }}" {% if filters.month == m_num|string %}selected{% endif %}>{{ m_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-item">
+        <label for="f_year">Year</label>
+        <select class="form-control" id="f_year" name="year">
+          <option value="">All Years</option>
+          {% for y in years %}
+            <option value="{{ y }}" {% if filters.year == y|string %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-item">
+        <label for="f_cat">Category</label>
+        <select class="form-control" id="f_cat" name="category_id">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}" {% if filters.category_id == cat.id|string %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-navy btn-sm">Apply</button>
+        <a href="{{ url_for('expenses.index') }}" class="btn btn-outline btn-sm">Reset</a>
+      </div>
+    </form>
+
+    {% if records %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Category</th>
+              <th>Description</th>
+              <th>Method</th>
+              <th class="text-right">Amount</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+              <tr>
+                <td class="tabular-nums">{{ r.expense_date }}</td>
+                <td>
+                  <span class="cat-badge">
+                    {{ category_icon(r.category_name, r.category_color) }}
+                    <span>{{ r.category_name }}</span>
+                  </span>
+                </td>
+                <td>{{ r.description or '—' }}</td>
+                <td class="text-muted">{{ r.payment_method }}</td>
+                <td class="text-right tabular-nums text-danger"><strong>{{ r.amount|money(currency) }}</strong></td>
+                <td class="text-right" style="white-space:nowrap;">
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    data-id="{{ r.id }}"
+                    data-amount="{{ r.amount }}"
+                    data-cat="{{ r.category_id }}"
+                    data-date="{{ r.expense_date }}"
+                    data-pm="{{ r.payment_method }}"
+                    data-desc="{{ r.description }}"
+                    onclick="openEditExpense(this)"
+                  >Edit</button>
+                  <form method="POST" action="{{ url_for('expenses.remove', expense_id=r.id) }}" style="display:inline;" onsubmit="return confirm('Delete this expense record?');">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+        <h3>No Matching Expenses</h3>
+        <p>Add an expense using the form or clear your active filters.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Edit Expense Modal -->
+<div class="modal-overlay" id="editExpenseModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Expense</h3>
+      <button type="button" class="alert-close" onclick="window.FINZO.closeModal('editExpenseModal')">&times;</button>
+    </div>
+    <form method="POST" id="editExpenseForm">
+      <div class="form-group">
+        <label class="form-label" for="edit_exp_amount">Expense Amount ({{ currency }})</label>
+        <input class="form-control" type="number" step="0.01" min="0.01" id="edit_exp_amount" name="amount" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit_exp_cat">Category</label>
+        <select class="form-control" id="edit_exp_cat" name="category_id" required>
+          {% for cat in categories %}
+            <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="edit_exp_date">Date</label>
+          <input class="form-control" type="date" id="edit_exp_date" name="expense_date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="edit_exp_pm">Payment Method</label>
+          <select class="form-control" id="edit_exp_pm" name="payment_method" required>
+            {% for pm in payment_methods %}
+              <option value="{{ pm }}">{{ pm }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit_exp_desc">Description</label>
+        <input class="form-control" type="text" id="edit_exp_desc" name="description">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="window.FINZO.closeModal('editExpenseModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditExpense(btn) {
+  document.getElementById("editExpenseForm").action = "/expenses/" + btn.dataset.id + "/edit";
+  document.getElementById("edit_exp_amount").value = btn.dataset.amount;
+  document.getElementById("edit_exp_cat").value = btn.dataset.cat;
+  document.getElementById("edit_exp_date").value = btn.dataset.date;
+  document.getElementById("edit_exp_pm").value = btn.dataset.pm;
+  document.getElementById("edit_exp_desc").value = btn.dataset.desc || "";
+  window.FINZO.openModal("editExpenseModal");
+}
+</script>
+{% endblock %}

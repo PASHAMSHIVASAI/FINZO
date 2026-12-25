@@ -1,0 +1,329 @@
+{% extends "base_app.html" %}
+{% from "app/_icons.html" import category_icon %}
+{% block title %}Future Prediction{% endblock %}
+{% block page_title %}Future Prediction{% endblock %}
+{% block page_subtitle %}Upcoming month expense forecast, spending behaviour trends, and financial projection report{% endblock %}
+
+{% block topbar_actions %}
+  <span class="badge badge-teal">{{ prediction.methodology_badge }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="alert alert-info" style="background:var(--indigo-bg); border-color:var(--indigo-border); color:#3730A3;">
+  <span>
+    <strong>Forecast Separation Notice:</strong> These figures are projections for <strong>{{ prediction.target_label }}</strong> calculated from your historical spending. Predictions are never mixed into your Home Dashboard or saved as actual expense transactions.
+  </span>
+</div>
+
+{% if prediction.status == 'insufficient_empty' %}
+  <div class="card empty-state">
+    <div class="empty-state-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <h3>{{ prediction.methodology_title }}</h3>
+    <p style="max-width:560px; margin:8px auto 16px;">{{ prediction.explanation }}</p>
+    <p class="text-muted" style="font-size:0.86rem;">{{ prediction.limitations }}</p>
+    <div style="margin-top:18px;">
+      <a href="{{ url_for('expenses.index') }}" class="btn btn-primary">Record Actual Expenses</a>
+    </div>
+  </div>
+{% else %}
+  {% if prediction.status in ['single_month', 'weighted_baseline'] %}
+    <div class="alert alert-warning">
+      <span><strong>Qualified Estimate ({{ prediction.months_available }} Month{{ 's' if prediction.months_available > 1 else '' }}):</strong> {{ prediction.limitations }}</span>
+    </div>
+  {% endif %}
+
+  <!-- A & E: Next Month Financial Report KPIs -->
+  <section class="kpi-grid-5">
+    <div class="kpi-card rate">
+      <div class="kpi-top">
+        <div class="kpi-label">Predicted Total Expenses</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums" style="color:var(--indigo);">{{ prediction.predicted_total|money(currency) }}</div>
+      <div class="kpi-foot">
+        Target: {{ prediction.target_label }}
+        ({% if prediction.change_vs_current > 0 %}+{% endif %}{{ prediction.change_vs_current_pct }}% vs {{ prediction.current_label }})
+      </div>
+    </div>
+
+    <div class="kpi-card income">
+      <div class="kpi-top">
+        <div class="kpi-label">Expected Next-Month Income</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums text-success">{{ prediction.expected_income|money(currency) }}</div>
+      <div class="kpi-foot">{{ prediction.income_basis }}</div>
+    </div>
+
+    <div class="kpi-card balance">
+      <div class="kpi-top">
+        <div class="kpi-label">Expected Remaining Balance</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums {% if prediction.expected_balance < 0 %}text-danger{% endif %}">{{ prediction.expected_balance|money(currency) }}</div>
+      <div class="kpi-foot">Expected Income &minus; Predicted Expenses</div>
+    </div>
+
+    <div class="kpi-card savings">
+      <div class="kpi-top">
+        <div class="kpi-label">Expected Savings</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums text-teal">{{ prediction.expected_savings|money(currency) }}</div>
+      <div class="kpi-foot">Projected savings rate: {{ prediction.expected_savings_pct }}%</div>
+    </div>
+
+    <div class="kpi-card warning">
+      <div class="kpi-top">
+        <div class="kpi-label">Current Actual ({{ prediction.current_label }})</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums">{{ prediction.current_total|money(currency) }}</div>
+      <div class="kpi-foot">
+        {% if prediction.previous_ym %}
+          Prev ({{ prediction.previous_label }}): {{ prediction.previous_total|money(currency) }}
+        {% else %}
+          First recorded month
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- C. Graphical Comparison -->
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon navy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Previous vs Current vs Predicted (Bar Chart)</h2>
+            <p class="card-subtitle">Category comparison across actual months and upcoming forecast</p>
+          </div>
+        </div>
+      </div>
+      <div class="chart-box-tall">
+        <canvas id="predictionCategoryChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon indigo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Spending Trajectory &amp; Forecast (Line Chart)</h2>
+            <p class="card-subtitle">Historical actuals (solid) vs {{ prediction.target_label }} prediction (dashed)</p>
+          </div>
+        </div>
+      </div>
+      <div class="chart-box-tall">
+        <canvas id="predictionTrendChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- B & E: Category-Wise Expense Prediction & Next Month Report Table -->
+  <section class="card" style="margin-bottom:22px;">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon teal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Next Month Category-Wise Prediction Report ({{ prediction.target_label }})</h2>
+          <p class="card-subtitle">Actual historical spending compared against upcoming month category forecasts</p>
+        </div>
+      </div>
+      <span class="badge badge-indigo">Forecast Total: {{ prediction.predicted_total|money(currency) }}</span>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th class="text-right">{{ prediction.previous_label if prediction.previous_ym else 'Previous' }} (Actual)</th>
+            <th class="text-right">{{ prediction.current_label }} (Actual)</th>
+            <th class="text-right">{{ prediction.target_label }} (Predicted)</th>
+            <th class="text-right">Forecast Share</th>
+            <th class="text-right">Change vs Current</th>
+            <th>Trend</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cat in prediction.category_predictions %}
+            <tr>
+              <td>
+                <span style="display:inline-flex; align-items:center; gap:8px;">
+                  {{ category_icon(cat.name, cat.color) }}
+                  <strong>{{ cat.name }}</strong>
+                </span>
+              </td>
+              <td class="text-right tabular-nums text-muted">
+                {% if prediction.previous_ym %}{{ cat.previous_actual|money(currency) }}{% else %}—{% endif %}
+              </td>
+              <td class="text-right tabular-nums">{{ cat.current_actual|money(currency) }}</td>
+              <td class="text-right tabular-nums" style="color:var(--indigo);"><strong>{{ cat.predicted|money(currency) }}</strong></td>
+              <td class="text-right tabular-nums">{{ cat.share_of_predicted_pct }}%</td>
+              <td class="text-right tabular-nums {% if cat.delta_vs_current > 0 %}text-danger{% elif cat.delta_vs_current < 0 %}text-success{% endif %}">
+                {% if cat.delta_vs_current > 0 %}&uarr; +{% elif cat.delta_vs_current < 0 %}&darr; {% endif %}{{ cat.delta_vs_current|money(currency) }}
+              </td>
+              <td>
+                {% if cat.trend == 'increasing' %}
+                  <span class="badge badge-danger">&uarr; Increasing</span>
+                {% elif cat.trend == 'decreasing' %}
+                  <span class="badge badge-success">&darr; Decreasing</span>
+                {% else %}
+                  <span class="badge badge-neutral">Stable</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- D. Spending Behaviour Analysis & F. Personalized Recommendations -->
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon warning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Spending Behaviour Analysis</h2>
+            <p class="card-subtitle">{{ prediction.behaviour_analysis.pattern_summary }}</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; gap:12px;">
+        <div class="insight-item danger" style="margin-bottom:0; flex-direction:column; gap:6px;">
+          <strong style="font-size:0.86rem; color:var(--danger);">&uarr; Increasing Categories</strong>
+          {% if prediction.behaviour_analysis.increasing %}
+            <ul style="margin:0; padding-left:18px; font-size:0.87rem;">
+              {% for item in prediction.behaviour_analysis.increasing %}
+                <li><strong>{{ item.name }}</strong> rose by +{{ item.diff|money(currency) }} (+{{ item.pct }}%) &rarr; predicted {{ item.predicted|money(currency) }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted" style="font-size:0.85rem; margin:0;">No categories show sharp month-over-month spending increases.</p>
+          {% endif %}
+        </div>
+
+        <div class="insight-item success" style="margin-bottom:0; flex-direction:column; gap:6px;">
+          <strong style="font-size:0.86rem; color:var(--success);">&darr; Decreasing Categories</strong>
+          {% if prediction.behaviour_analysis.decreasing %}
+            <ul style="margin:0; padding-left:18px; font-size:0.87rem;">
+              {% for item in prediction.behaviour_analysis.decreasing %}
+                <li><strong>{{ item.name }}</strong> dropped by {{ item.diff|money(currency) }} ({{ item.pct }}%) &rarr; predicted {{ item.predicted|money(currency) }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted" style="font-size:0.85rem; margin:0;">No notable category reductions detected between recent months.</p>
+          {% endif %}
+        </div>
+
+        <div class="insight-item warning" style="margin-bottom:0; flex-direction:column; gap:6px;">
+          <strong style="font-size:0.86rem; color:#B45309;">Unusually High Expenditure &amp; Overspending Signals</strong>
+          {% if prediction.behaviour_analysis.unusually_high or prediction.behaviour_analysis.overspending_habits %}
+            <ul style="margin:0; padding-left:18px; font-size:0.87rem;">
+              {% for hi in prediction.behaviour_analysis.unusually_high %}
+                <li><strong>{{ hi.name }}</strong> ({{ hi.current|money(currency) }}) &mdash; {{ hi.reason }}</li>
+              {% endfor %}
+              {% for habit in prediction.behaviour_analysis.overspending_habits %}
+                <li>{{ habit }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted" style="font-size:0.85rem; margin:0;">No abnormal overspending spikes flagged right now.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Personalized Recommendations</h2>
+            <p class="card-subtitle">Practical adjustments before {{ prediction.target_label }} begins</p>
+          </div>
+        </div>
+      </div>
+      {% for rec in prediction.recommendations %}
+        <div class="insight-item info">
+          <div>{{ rec }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- G & H. Prediction Explanation & Methodology -->
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Prediction Explanation &amp; Methodology</h2>
+          <p class="card-subtitle">Transparent breakdown of how FINZO computed your {{ prediction.target_label }} forecast</p>
+        </div>
+      </div>
+      <span class="badge badge-indigo">{{ prediction.methodology_title }}</span>
+    </div>
+
+    <p style="margin:0 0 12px; font-size:0.93rem;">{{ prediction.explanation }}</p>
+    <p class="text-muted" style="margin:0 0 16px; font-size:0.87rem;"><strong>Limitations &amp; Notes:</strong> {{ prediction.limitations }}</p>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
+      <div class="summary-stat-box">
+        <span>Active Months Analyzed</span>
+        <div style="font-weight:700;">{{ prediction.months_available }} Month(s)</div>
+      </div>
+      <div class="summary-stat-box">
+        <span>Weighted Baseline Reference (0.6 / 0.4)</span>
+        <div class="tabular-nums" style="font-weight:700;">{{ prediction.weighted_total_ref|money(currency) }}</div>
+      </div>
+      {% if prediction.status == 'ml_scikit_learn' and prediction.model_details.mae_scores %}
+        <div class="summary-stat-box">
+          <span>Walk-Forward Backtest MAE</span>
+          <div style="font-weight:700; font-size:0.86rem;">
+            Ridge: {{ prediction.model_details.mae_scores.ridge|money(currency) }} &middot;
+            Linear: {{ prediction.model_details.mae_scores.linear|money(currency) }} &middot;
+            Weighted: {{ prediction.model_details.mae_scores.weighted|money(currency) }}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <script id="predictionInitialData" type="application/json">{{ prediction|tojson }}</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/prediction.js') }}"></script>
+{% endblock %}

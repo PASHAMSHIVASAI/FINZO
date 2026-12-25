@@ -1,0 +1,233 @@
+{% extends "base_app.html" %}
+{% block title %}Income Management{% endblock %}
+{% block page_title %}Income Management{% endblock %}
+{% block page_subtitle %}Record monthly salary, bonuses, and secondary income streams{% endblock %}
+
+{% block content %}
+<section class="kpi-grid-3">
+  <div class="kpi-card income">
+    <div class="kpi-top">
+      <div class="kpi-label">Filtered Total Income</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums text-success">{{ total_filtered|money(currency) }}</div>
+    <div class="kpi-foot">{{ records|length }} matching records</div>
+  </div>
+
+  <div class="kpi-card savings">
+    <div class="kpi-top">
+      <div class="kpi-label">Current Month Income</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums text-teal">{{ current_month_total|money(currency) }}</div>
+    <div class="kpi-foot">Actual earnings recorded this month</div>
+  </div>
+
+  <div class="kpi-card balance">
+    <div class="kpi-top">
+      <div class="kpi-label">Income Streams</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value">Salary + Extra</div>
+    <div class="kpi-foot">Add bonuses, freelance, or side income anytime</div>
+  </div>
+</section>
+
+<section class="grid-sidebar-split">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Add Income Entry</h2>
+          <p class="card-subtitle">Enter salary or additional earnings</p>
+        </div>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('income.create') }}">
+      <div class="form-group">
+        <label class="form-label" for="income_amount">Income Amount ({{ currency }})</label>
+        <input class="form-control" type="number" step="0.01" min="0.01" id="income_amount" name="amount" placeholder="e.g. 30000" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="income_source">Income Source</label>
+        <select class="form-control" id="income_source" name="source" required>
+          {% for src in sources %}
+            <option value="{{ src }}">{{ src }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="income_date">Income Date</label>
+        <input class="form-control" type="date" id="income_date" name="income_date" value="{{ today_iso }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="income_desc">Description</label>
+        <input class="form-control" type="text" id="income_desc" name="description" placeholder="e.g. Monthly office salary">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <span>Save Income Record</span>
+      </button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon navy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Income History</h2>
+          <p class="card-subtitle">Search, filter, edit, or delete saved income records</p>
+        </div>
+      </div>
+    </div>
+
+    <form method="GET" action="{{ url_for('income.index') }}" class="filter-bar">
+      <div class="filter-item" style="flex:1; min-width:160px;">
+        <label for="f_inc_search">Search</label>
+        <input class="form-control" type="text" id="f_inc_search" name="search" placeholder="Description or source..." value="{{ filters.search }}">
+      </div>
+      <div class="filter-item">
+        <label for="f_inc_month">Month</label>
+        <select class="form-control" id="f_inc_month" name="month">
+          <option value="">All Months</option>
+          {% for m_num, m_name in months %}
+            <option value="{{ m_num }}" {% if filters.month == m_num|string %}selected{% endif %}>{{ m_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-item">
+        <label for="f_inc_year">Year</label>
+        <select class="form-control" id="f_inc_year" name="year">
+          <option value="">All Years</option>
+          {% for y in years %}
+            <option value="{{ y }}" {% if filters.year == y|string %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-item">
+        <label for="f_inc_source">Source</label>
+        <select class="form-control" id="f_inc_source" name="source">
+          <option value="">All Sources</option>
+          {% for src in sources %}
+            <option value="{{ src }}" {% if filters.source == src %}selected{% endif %}>{{ src }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn btn-navy btn-sm">Filter</button>
+        <a href="{{ url_for('income.index') }}" class="btn btn-outline btn-sm">Reset</a>
+      </div>
+    </form>
+
+    {% if records %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Source</th>
+              <th>Description</th>
+              <th class="text-right">Amount</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+              <tr>
+                <td class="tabular-nums">{{ r.income_date }}</td>
+                <td><span class="badge badge-success">{{ r.source }}</span></td>
+                <td>{{ r.description or '—' }}</td>
+                <td class="text-right tabular-nums text-success"><strong>{{ r.amount|money(currency) }}</strong></td>
+                <td class="text-right" style="white-space:nowrap;">
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    data-id="{{ r.id }}"
+                    data-amount="{{ r.amount }}"
+                    data-source="{{ r.source }}"
+                    data-date="{{ r.income_date }}"
+                    data-desc="{{ r.description }}"
+                    onclick="openEditIncome(this)"
+                  >Edit</button>
+                  <form method="POST" action="{{ url_for('income.remove', income_id=r.id) }}" style="display:inline;" onsubmit="return confirm('Delete this income entry?');">
+                    <button type="submit" class="btn btn-danger-outline btn-sm">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <h3>No Income Entries Found</h3>
+        <p>Use the form on the left to add your salary or other income.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Edit Income Modal -->
+<div class="modal-overlay" id="editIncomeModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Income Record</h3>
+      <button type="button" class="alert-close" onclick="window.FINZO.closeModal('editIncomeModal')">&times;</button>
+    </div>
+    <form method="POST" id="editIncomeForm">
+      <div class="form-group">
+        <label class="form-label" for="edit_inc_amount">Income Amount ({{ currency }})</label>
+        <input class="form-control" type="number" step="0.01" min="0.01" id="edit_inc_amount" name="amount" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit_inc_source">Income Source</label>
+        <select class="form-control" id="edit_inc_source" name="source" required>
+          {% for src in sources %}
+            <option value="{{ src }}">{{ src }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit_inc_date">Income Date</label>
+        <input class="form-control" type="date" id="edit_inc_date" name="income_date" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="edit_inc_desc">Description</label>
+        <input class="form-control" type="text" id="edit_inc_desc" name="description">
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="window.FINZO.closeModal('editIncomeModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditIncome(btn) {
+  document.getElementById("editIncomeForm").action = "/income/" + btn.dataset.id + "/edit";
+  document.getElementById("edit_inc_amount").value = btn.dataset.amount;
+  document.getElementById("edit_inc_source").value = btn.dataset.source;
+  document.getElementById("edit_inc_date").value = btn.dataset.date;
+  document.getElementById("edit_inc_desc").value = btn.dataset.desc || "";
+  window.FINZO.openModal("editIncomeModal");
+}
+</script>
+{% endblock %}

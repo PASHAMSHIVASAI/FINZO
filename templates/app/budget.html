@@ -1,0 +1,217 @@
+{% extends "base_app.html" %}
+{% from "app/_icons.html" import category_icon %}
+{% block title %}Budget Management{% endblock %}
+{% block page_title %}Budget Management{% endblock %}
+{% block page_subtitle %}Set monthly and category expenditure caps with real-time utilization alerts{% endblock %}
+
+{% block content %}
+<div class="period-banner">
+  <form method="GET" action="{{ url_for('budget.index') }}" class="selector-group">
+    <strong style="color:var(--text-primary);">Budget Period:</strong>
+    <select name="month" class="form-control">
+      {% for m_num, m_name in months %}
+        <option value="{{ m_num }}" {% if m_num == budget.month %}selected{% endif %}>{{ m_name }}</option>
+      {% endfor %}
+    </select>
+    <select name="year" class="form-control">
+      {% for y in years %}
+        <option value="{{ y }}" {% if y == budget.year %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-navy btn-sm">Load Month</button>
+  </form>
+
+  <form method="POST" action="{{ url_for('budget.copy_previous') }}">
+    <input type="hidden" name="month" value="{{ budget.month }}">
+    <input type="hidden" name="year" value="{{ budget.year }}">
+    <button type="submit" class="btn btn-outline btn-sm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+      <span>Copy Previous Month's Budgets</span>
+    </button>
+  </form>
+</div>
+
+<!-- Budget Alerts -->
+{% if budget.alerts %}
+  {% for alert in budget.alerts %}
+    <div class="alert alert-{{ alert.level }}">
+      <span><strong>{{ alert.scope }}:</strong> {{ alert.message }}</span>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<!-- Overall Budget KPIs -->
+<section class="kpi-grid-4">
+  <div class="kpi-card balance">
+    <div class="kpi-top">
+      <div class="kpi-label">Overall Monthly Limit</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums">
+      {% if budget.overall_limit is not none %}{{ budget.overall_limit|money(currency) }}{% else %}Not Set{% endif %}
+    </div>
+    <div class="kpi-foot">{{ budget.period_label }}</div>
+  </div>
+
+  <div class="kpi-card expense">
+    <div class="kpi-top">
+      <div class="kpi-label">Actual Spent</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums text-danger">{{ budget.overall_spent|money(currency) }}</div>
+    <div class="kpi-foot">Calculated from database expenses</div>
+  </div>
+
+  <div class="kpi-card {% if budget.overall_remaining is not none and budget.overall_remaining < 0 %}expense{% else %}income{% endif %}">
+    <div class="kpi-top">
+      <div class="kpi-label">Remaining Budget</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums {% if budget.overall_remaining is not none and budget.overall_remaining < 0 %}text-danger{% elif budget.overall_remaining is not none %}text-success{% endif %}">
+      {% if budget.overall_remaining is not none %}{{ budget.overall_remaining|money(currency) }}{% else %}—{% endif %}
+    </div>
+    <div class="kpi-foot">Alert threshold: {{ budget.alert_threshold }}%</div>
+  </div>
+
+  <div class="kpi-card savings">
+    <div class="kpi-top">
+      <div class="kpi-label">Total Utilization</div>
+      <div class="kpi-icon-wrap" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      </div>
+    </div>
+    <div class="kpi-value tabular-nums">
+      {% if budget.overall_limit %}{{ budget.overall_utilization_pct }}%{% else %}—{% endif %}
+    </div>
+    <div class="progress-track" style="margin-top:8px;">
+      <div class="progress-fill progress-{{ 'healthy' if budget.overall_status == 'unset' else budget.overall_status }}" style="width:{{ budget.overall_bar_pct }}%;"></div>
+    </div>
+  </div>
+</section>
+
+<section class="grid-sidebar-split">
+  <!-- Set Budget Limits Form -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon teal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Configure Monthly Limits</h2>
+          <p class="card-subtitle">Leave blank to remove a limit</p>
+        </div>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('budget.save') }}">
+      <input type="hidden" name="month" value="{{ budget.month }}">
+      <input type="hidden" name="year" value="{{ budget.year }}">
+
+      <div class="form-group">
+        <label class="form-label" for="overall_limit">Overall Monthly Expenditure Limit ({{ currency }})</label>
+        <input
+          class="form-control"
+          type="number"
+          step="0.01"
+          min="0"
+          id="overall_limit"
+          name="overall_limit"
+          placeholder="e.g. 25000"
+          value="{{ budget.overall_limit if budget.overall_limit is not none else '' }}"
+        >
+      </div>
+
+      <hr style="border:none; border-top:1px solid var(--border-color); margin:16px 0;">
+      <p style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); letter-spacing:0.05em; margin:0 0 12px;">CATEGORY-WISE LIMITS</p>
+
+      {% for cb in budget.category_budgets %}
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label" for="cat_{{ cb.category_id }}" style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="display:inline-flex; align-items:center; gap:7px;">
+              {{ category_icon(cb.name, cb.color) }}
+              <span>{{ cb.name }}</span>
+            </span>
+            <span class="text-muted" style="font-weight:500;">Spent: {{ cb.spent|money(currency) }}</span>
+          </label>
+          <input
+            class="form-control"
+            type="number"
+            step="0.01"
+            min="0"
+            id="cat_{{ cb.category_id }}"
+            name="cat_{{ cb.category_id }}"
+            placeholder="No limit"
+            value="{{ cb.limit if cb.limit is not none else '' }}"
+          >
+        </div>
+      {% endfor %}
+
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Save Budget Limits</button>
+    </form>
+  </div>
+
+  <!-- Category Utilization Visual Cards -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon navy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Category-Wise Budget Monitoring</h2>
+          <p class="card-subtitle">Actual expenditure vs configured monthly caps for {{ budget.period_label }}</p>
+        </div>
+      </div>
+      <span class="badge badge-neutral">Category Sum: {{ budget.allocated_category_sum|money(currency) }}</span>
+    </div>
+
+    <div style="display:grid; gap:14px;">
+      {% for cb in budget.category_budgets %}
+        <div class="budget-cat-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:9px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              {{ category_icon(cb.name, cb.color) }}
+              <strong>{{ cb.name }}</strong>
+              {% if cb.status == 'exceeded' %}
+                <span class="badge badge-danger">Exceeded ({{ cb.utilization_pct }}%)</span>
+              {% elif cb.status == 'warning' %}
+                <span class="badge badge-warning">Approaching ({{ cb.utilization_pct }}%)</span>
+              {% elif cb.status == 'healthy' %}
+                <span class="badge badge-success">On Track ({{ cb.utilization_pct }}%)</span>
+              {% else %}
+                <span class="badge badge-neutral">No Cap Set</span>
+              {% endif %}
+            </div>
+            <div class="tabular-nums" style="font-size:0.9rem;">
+              <strong>{{ cb.spent|money(currency) }}</strong>
+              {% if cb.limit is not none %}
+                <span class="text-muted">/ {{ cb.limit|money(currency) }}</span>
+                &middot;
+                {% if cb.remaining >= 0 %}
+                  <span class="text-success">{{ cb.remaining|money(currency) }} left</span>
+                {% else %}
+                  <span class="text-danger">Over by {{ (cb.remaining * -1)|money(currency) }}</span>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="progress-track">
+            {% if cb.limit %}
+              <div class="progress-fill progress-{{ cb.status }}" style="width:{{ cb.bar_pct }}%;"></div>
+            {% else %}
+              <div class="progress-fill" style="width:0%;"></div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

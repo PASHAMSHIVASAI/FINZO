@@ -1,0 +1,150 @@
+{% extends "base_public.html" %}
+{% block title %}FINZO – Smart Personal Finance and Spending Pattern Analyzer{% endblock %}
+
+{% block body %}
+<section class="hero-section">
+  <div class="hero-container">
+    <div>
+      <div class="hero-pill">
+        <span>Smart Personal Finance &amp; Spending Pattern Analyzer</span>
+      </div>
+      <h1 class="hero-title">Understand Every Rupee, Spot Spending Patterns, and Predict Next Month's Expenses.</h1>
+      <p class="hero-desc">
+        FINZO helps salaried employees and individuals move beyond simple expense logs. Track monthly income and daily spending, uncover category habits with Pandas analytics, stay ahead of budgets, and forecast upcoming expenses with transparent machine learning.
+      </p>
+      <div class="hero-actions">
+        {% if current_user %}
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-lg">Go to Your Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('public.register') }}" class="btn btn-primary btn-lg">Create Free Account</a>
+          <a href="{{ url_for('public.login') }}" class="btn btn-outline btn-lg">Login to FINZO</a>
+        {% endif %}
+      </div>
+      <div class="hero-metrics">
+        <span><strong>9</strong> Expense Categories</span>
+        <span><strong>Month-Scoped</strong> Actual Dashboard</span>
+        <span><strong>Scikit-learn</strong> Expense Forecasting</span>
+      </div>
+    </div>
+
+    <div class="hero-preview-card" aria-label="Sample FINZO Financial Overview">
+      <div class="preview-top">
+        <span>Sample Employee Snapshot &middot; ₹30,000 Salary</span>
+        <span class="badge badge-success">26.7% Saved</span>
+      </div>
+      <div class="preview-kpis">
+        <div class="preview-stat">
+          <span>Monthly Income</span>
+          <strong style="color:#34D399;">₹30,000</strong>
+        </div>
+        <div class="preview-stat">
+          <span>Total Expenses</span>
+          <strong style="color:#FB7185;">₹22,000</strong>
+        </div>
+        <div class="preview-stat">
+          <span>Remaining Balance</span>
+          <strong>₹8,000</strong>
+        </div>
+        <div class="preview-stat">
+          <span>Next Month Forecast</span>
+          <strong style="color:#818CF8;">₹22,450</strong>
+        </div>
+      </div>
+      <div class="preview-bars">
+        <div class="preview-bar-row">
+          <div><span>Rent</span><span>₹8,500</span></div>
+          <div class="preview-track"><div class="preview-fill" style="width:76%; background:#8B5CF6;"></div></div>
+        </div>
+        <div class="preview-bar-row">
+          <div><span>Food</span><span>₹5,400</span></div>
+          <div class="preview-track"><div class="preview-fill" style="width:58%; background:#F97316;"></div></div>
+        </div>
+        <div class="preview-bar-row">
+          <div><span>Shopping</span><span>₹3,200</span></div>
+          <div class="preview-track"><div class="preview-fill" style="width:42%; background:#EC4899;"></div></div>
+        </div>
+        <div class="preview-bar-row">
+          <div><span>Bills &amp; Transport</span><span>₹3,400</span></div>
+          <div class="preview-track"><div class="preview-fill" style="width:45%; background:#3B82F6;"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-wrap">
+  <div class="section-header">
+    <h2>Built Like a Modern FinTech Workspace</h2>
+    <p>Every financial module is separated cleanly so actual monthly tracking never mixes with future forecasts.</p>
+  </div>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#ECFDF5; color:#059669;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      </div>
+      <h3>Month-Only Actual Dashboard</h3>
+      <p>Switch between any month and year to inspect strictly actual income, expenses, savings rate, pie &amp; bar charts, and transactions.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#EFF6FF; color:#2563EB;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+      </div>
+      <h3>Spending Pattern Analysis</h3>
+      <p>Powered by Pandas and NumPy to compare months side by side, highlight highest &amp; lowest categories, and reveal savings trends.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#EEF2FF; color:#4F46E5;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <h3>Dedicated Future Prediction</h3>
+      <p>Separate forecasting page using weighted trend baselines (0.6/0.4) and Scikit-learn ML models once historical months accumulate.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#FFFBEB; color:#D97706;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <h3>Smart Budget Limits &amp; Alerts</h3>
+      <p>Set overall and category-wise monthly caps with real-time utilization progress bars and instant approaching or exceeded warnings.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#FFF1F2; color:#E11D48;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+      </div>
+      <h3>Data-Driven Financial Insights</h3>
+      <p>Receive concrete observations computed directly from your database records—identifying cost spikes and actionable ways to save more.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:#F0FDF4; color:#15803D;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h3>Private User Accounts</h3>
+      <p>Secure password hashing, session authentication, and strict user-level database isolation keep your personal financial history safe.</p>
+    </div>
+  </div>
+</section>
+
+<section class="benefits-band">
+  <div class="section-header" style="color:#F8FAFC;">
+    <h2>Why Salaried Employees &amp; Individuals Choose FINZO</h2>
+    <p style="color:#94A3B8;">Designed around real monthly paychecks, recurring bills, and long-term savings goals.</p>
+  </div>
+  <div class="benefits-grid">
+    <div class="benefit-card">
+      <h3>Stop End-of-Month Surprises</h3>
+      <p>Know exactly how much of your ₹30,000+ salary goes toward Food, Rent, Shopping, Transport, and Bills before the month ends.</p>
+    </div>
+    <div class="benefit-card">
+      <h3>Build Consistent Savings Habits</h3>
+      <p>Track your monthly savings percentage over time and immediately catch categories creeping higher compared to previous months.</p>
+    </div>
+    <div class="benefit-card">
+      <h3>Transparent, Honest Forecasting</h3>
+      <p>FINZO explains every prediction formula, distinguishes estimates from actuals, and qualifies projections when history is short.</p>
+    </div>
+    <div class="benefit-card">
+      <h3>Fast Search, Filters &amp; CSV Export</h3>
+      <p>Search any expense by note, filter by exact date, month, or category, and export your personal records anytime.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

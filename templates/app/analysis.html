@@ -1,0 +1,279 @@
+{% extends "base_app.html" %}
+{% from "app/_icons.html" import category_icon %}
+{% block title %}Spending Analysis{% endblock %}
+{% block page_title %}Spending Analysis{% endblock %}
+{% block page_subtitle %}Multi-month spending habits, category percentages, and month-to-month comparisons{% endblock %}
+
+{% block content %}
+{% if not analysis.has_data %}
+  <div class="card empty-state">
+    <div class="empty-state-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+    </div>
+    <h3>Not Enough Financial Data Yet</h3>
+    <p>Add income and expense records first so FINZO can analyze your category distributions and monthly savings trends.</p>
+    <div style="margin-top:16px;">
+      <a href="{{ url_for('expenses.index') }}" class="btn btn-primary">Add Expenses</a>
+    </div>
+  </div>
+{% else %}
+  <!-- Top Summary KPIs -->
+  <section class="kpi-grid-4">
+    <div class="kpi-card expense">
+      <div class="kpi-top">
+        <div class="kpi-label">Highest Spending Category</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value">{{ analysis.highest_category.name if analysis.highest_category else 'N/A' }}</div>
+      <div class="kpi-foot">
+        {% if analysis.highest_category %}
+          {{ analysis.highest_category.amount|money(currency) }} ({{ analysis.highest_category.percentage }}% share)
+        {% else %}
+          No category spend yet
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="kpi-card savings">
+      <div class="kpi-top">
+        <div class="kpi-label">Lowest Active Category</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value">{{ analysis.lowest_category.name if analysis.lowest_category else 'N/A' }}</div>
+      <div class="kpi-foot">
+        {% if analysis.lowest_category %}
+          {{ analysis.lowest_category.amount|money(currency) }} ({{ analysis.lowest_category.percentage }}% share)
+        {% else %}
+          No active category spend
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="kpi-card balance">
+      <div class="kpi-top">
+        <div class="kpi-label">Avg Monthly Expense</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums">{{ analysis.avg_monthly_expense|money(currency) }}</div>
+      <div class="kpi-foot">Across {{ analysis.months|length }} recorded month(s)</div>
+    </div>
+
+    <div class="kpi-card income">
+      <div class="kpi-top">
+        <div class="kpi-label">Avg Savings Rate</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums text-success">{{ analysis.avg_savings_rate }}%</div>
+      <div class="kpi-foot">Cumulative savings: {{ analysis.total_savings_all|money(currency) }}</div>
+    </div>
+  </section>
+
+  <!-- Month Comparison Selector -->
+  <div class="period-banner">
+    <div>
+      <strong style="font-size:0.95rem; color:var(--text-primary);">Compare Two Months</strong>
+      <span class="text-muted" style="font-size:0.84rem; margin-left:8px;">Inspect shifts in categories and spending habits</span>
+    </div>
+    <form method="GET" action="{{ url_for('analysis.index') }}" class="selector-group">
+      <label for="month_a" class="text-muted" style="font-size:0.8rem; font-weight:600;">Baseline:</label>
+      <select name="month_a" id="month_a" class="form-control">
+        {% for m in analysis.months %}
+          <option value="{{ m.ym }}" {% if m.ym == analysis.month_a %}selected{% endif %}>{{ m.label }}</option>
+        {% endfor %}
+      </select>
+      <label for="month_b" class="text-muted" style="font-size:0.8rem; font-weight:600;">Compare To:</label>
+      <select name="month_b" id="month_b" class="form-control">
+        {% for m in analysis.months %}
+          <option value="{{ m.ym }}" {% if m.ym == analysis.month_b %}selected{% endif %}>{{ m.label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Compare</button>
+    </form>
+  </div>
+
+  <!-- Charts Row 1 -->
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Category-Wise Expenditure Share (Pie)</h2>
+            <p class="card-subtitle">Overall percentage breakdown across categories</p>
+          </div>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="analysisPieChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon navy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Income vs Expenses (Bar)</h2>
+            <p class="card-subtitle">Monthly comparison of earnings and total spending</p>
+          </div>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="analysisIncExpChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Charts Row 2 -->
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon success">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Monthly Savings &amp; Expense Trend (Line)</h2>
+            <p class="card-subtitle">Trajectory across your recorded months</p>
+          </div>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="analysisSavingsTrendChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon indigo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">{{ analysis.comparison.month_a.label }} vs {{ analysis.comparison.month_b.label }}</h2>
+            <p class="card-subtitle">Side-by-side category expenditure comparison</p>
+          </div>
+        </div>
+        <span class="badge {% if analysis.comparison.expense_diff > 0 %}badge-danger{% else %}badge-success{% endif %}">
+          {% if analysis.comparison.expense_diff > 0 %}+{% endif %}{{ analysis.comparison.expense_diff|money(currency) }} ({{ analysis.comparison.expense_pct_diff }}%)
+        </span>
+      </div>
+      <div class="chart-box">
+        <canvas id="analysisCompareChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Category Percentages & Habit Changes -->
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Category-Wise Spending Breakdown</h2>
+            <p class="card-subtitle">Total cumulative amount and percentage share</p>
+          </div>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Type</th>
+              <th class="text-right">Share</th>
+              <th class="text-right">Total Spent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in analysis.category_totals %}
+              <tr>
+                <td>
+                  <span style="display:inline-flex; align-items:center; gap:8px;">
+                    {{ category_icon(c.name, c.color) }}
+                    <span>{{ c.name }}</span>
+                  </span>
+                </td>
+                <td><span class="badge badge-neutral">{{ 'Essential' if c.is_essential else 'Discretionary' }}</span></td>
+                <td class="text-right tabular-nums">{{ c.percentage }}%</td>
+                <td class="text-right tabular-nums"><strong>{{ c.amount|money(currency) }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if analysis.zero_spend_categories %}
+        <p class="text-muted" style="font-size:0.8rem; margin-top:12px;">
+          Zero-spend categories: {{ analysis.zero_spend_categories|join(', ') }}
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon warning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Changes in Spending Habits</h2>
+            <p class="card-subtitle">{{ analysis.comparison.month_a.label }} &rarr; {{ analysis.comparison.month_b.label }}</p>
+          </div>
+        </div>
+      </div>
+      {% if analysis.habit_changes %}
+        {% for h in analysis.habit_changes %}
+          <div class="insight-item {% if h.direction == 'increased' %}warning{% else %}success{% endif %}">
+            <div>
+              <strong>{{ h.category }} {{ h.direction }} by {{ h.abs_diff|money(currency) }} ({% if h.pct_change > 0 %}+{% endif %}{{ h.pct_change }}%)</strong>
+              <div class="text-muted" style="font-size:0.84rem;">
+                Moved from {{ h.month_a_amount|money(currency) }} to {{ h.month_b_amount|money(currency) }}.
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <p>Select two different months above to inspect category-level habit shifts.</p>
+        </div>
+      {% endif %}
+
+      {% if analysis.payment_breakdown %}
+        <h3 style="font-size:0.95rem; margin:20px 0 12px; color:var(--text-primary);">Payment Method Mix</h3>
+        {% for pm in analysis.payment_breakdown %}
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:0.84rem; margin-bottom:4px;">
+              <span>{{ pm.method }}</span>
+              <span class="tabular-nums"><strong>{{ pm.amount|money(currency) }}</strong> ({{ pm.percentage }}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width:{{ pm.percentage }}%; background:var(--teal);"></div>
+            </div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </section>
+
+  <script id="analysisInitialData" type="application/json">{{ analysis|tojson }}</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analysis.js') }}"></script>
+{% endblock %}

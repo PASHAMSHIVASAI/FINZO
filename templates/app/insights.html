@@ -1,0 +1,133 @@
+{% extends "base_app.html" %}
+{% block title %}Financial Insights{% endblock %}
+{% block page_title %}Financial Insights{% endblock %}
+{% block page_subtitle %}Personalized observations and savings suggestions computed strictly from your real records{% endblock %}
+
+{% block content %}
+{% if not insights.has_data %}
+  <div class="card empty-state">
+    <div class="empty-state-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+    </div>
+    <h3>No Financial Data Available Yet</h3>
+    <p>Enter your monthly income and daily expenses so FINZO can diagnose spending changes and recommend savings actions.</p>
+    <div style="margin-top:16px; display:flex; justify-content:center; gap:10px;">
+      <a href="{{ url_for('income.index') }}" class="btn btn-outline">Add Income</a>
+      <a href="{{ url_for('expenses.index') }}" class="btn btn-primary">Add Expenses</a>
+    </div>
+  </div>
+{% else %}
+  <section class="kpi-grid-4">
+    <div class="kpi-card rate">
+      <div class="kpi-top">
+        <div class="kpi-label">Financial Health Score</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums">{{ insights.health_score }} / 100</div>
+      <div class="progress-track" style="margin-top:8px;">
+        <div class="progress-fill {% if insights.health_score >= 70 %}progress-healthy{% elif insights.health_score >= 45 %}progress-warning{% else %}progress-exceeded{% endif %}" style="width:{{ insights.health_score }}%;"></div>
+      </div>
+    </div>
+
+    <div class="kpi-card income">
+      <div class="kpi-top">
+        <div class="kpi-label">Latest Month ({{ insights.period_label }})</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums text-success">{{ insights.metrics.latest_income|money(currency) }}</div>
+      <div class="kpi-foot">Recorded monthly income</div>
+    </div>
+
+    <div class="kpi-card expense">
+      <div class="kpi-top">
+        <div class="kpi-label">Latest Month Expenses</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums text-danger">{{ insights.metrics.latest_expenses|money(currency) }}</div>
+      <div class="kpi-foot">Top category: {{ insights.metrics.highest_category or 'N/A' }}</div>
+    </div>
+
+    <div class="kpi-card savings">
+      <div class="kpi-top">
+        <div class="kpi-label">Savings Rate</div>
+        <div class="kpi-icon-wrap" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+      </div>
+      <div class="kpi-value tabular-nums text-teal">{{ insights.metrics.latest_savings_pct }}%</div>
+      <div class="kpi-foot">Retained: {{ insights.metrics.latest_savings|money(currency) }}</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon navy">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Key Financial Observations</h2>
+            <p class="card-subtitle">Calculated directly from your income, expenses, and budgets</p>
+          </div>
+        </div>
+      </div>
+      {% if insights.observations %}
+        {% for obs in insights.observations %}
+          <div class="insight-item {{ obs.type }}">
+            <div style="width:100%;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                <strong>{{ obs.title }}</strong>
+                <span class="badge badge-neutral">{{ obs.category }}</span>
+              </div>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">{{ obs.message }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted">Continue adding records across months to reveal detailed observations.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title-group">
+          <span class="card-icon teal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+          </span>
+          <div>
+            <h2 class="card-title">Actionable Savings Suggestions</h2>
+            <p class="card-subtitle">Concrete steps tailored to your spending footprint</p>
+          </div>
+        </div>
+      </div>
+      {% if insights.suggestions %}
+        {% for sug in insights.suggestions %}
+          <div class="insight-item success">
+            <div style="width:100%;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; flex-wrap:wrap;">
+                <strong>{{ sug.title }}</strong>
+                <span class="badge badge-success">{{ sug.impact }}</span>
+              </div>
+              <p style="margin:0; font-size:0.88rem; color:var(--text-secondary);">{{ sug.detail }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="insight-item success">
+          <div>
+            <strong>Strong Financial Discipline</strong>
+            <p style="margin:4px 0 0; font-size:0.88rem; color:var(--text-secondary);">Your current spending and savings ratios are well balanced across categories.</p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

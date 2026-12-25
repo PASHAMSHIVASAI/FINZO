@@ -1,0 +1,246 @@
+{% extends "base_app.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}Manage account preferences, security password, notifications, and personal data{% endblock %}
+
+{% block content %}
+<section class="grid-2">
+  <!-- Account & Notification Preferences -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon teal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Account &amp; Notification Preferences</h2>
+          <p class="card-subtitle">Customize currency formatting and budget alerts</p>
+        </div>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('account.settings') }}">
+      <input type="hidden" name="action" value="preferences">
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="currency">Display Currency</label>
+          <select class="form-control" id="currency" name="currency">
+            <option value="₹" {% if current_user.currency == '₹' %}selected{% endif %}>₹ (INR)</option>
+            <option value="$" {% if current_user.currency == '$' %}selected{% endif %}>$ (USD)</option>
+            <option value="€" {% if current_user.currency == '€' %}selected{% endif %}>€ (EUR)</option>
+            <option value="£" {% if current_user.currency == '£' %}selected{% endif %}>£ (GBP)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="alert_threshold">Budget Warning Threshold (%)</label>
+          <input class="form-control" type="number" min="50" max="99" id="alert_threshold" name="alert_threshold" value="{{ current_user.alert_threshold }}">
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" name="notify_budget_warning" {% if current_user.notify_budget_warning %}checked{% endif %}>
+        <span>Alert me when spending approaches my budget threshold</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" name="notify_budget_exceeded" {% if current_user.notify_budget_exceeded %}checked{% endif %}>
+        <span>Alert me when spending exceeds a budget cap</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" name="notify_overspending" {% if current_user.notify_overspending %}checked{% endif %}>
+        <span>Include overspending habit alerts in Financial Insights</span>
+      </label>
+
+      <div style="margin-top:16px;">
+        <button type="submit" class="btn btn-primary">Save Preferences</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Change Password -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon navy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Change Password</h2>
+          <p class="card-subtitle">Update your account password securely</p>
+        </div>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('account.settings') }}">
+      <input type="hidden" name="action" value="password">
+      <div class="form-group">
+        <label class="form-label" for="current_password">Current Password</label>
+        <input class="form-control" type="password" id="current_password" name="current_password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="new_password">New Password</label>
+        <input class="form-control" type="password" id="new_password" name="new_password" minlength="6" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm New Password</label>
+        <input class="form-control" type="password" id="confirm_password" name="confirm_password" minlength="6" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Update Password</button>
+    </form>
+  </div>
+</section>
+
+<section class="grid-2">
+  <!-- Data Management & Demo Helper -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Personal Data Tools</h2>
+          <p class="card-subtitle">Export your records or generate a 6-month sample dataset for any monthly income</p>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:10px;">
+      <a href="{{ url_for('account.export_csv') }}" class="btn btn-outline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Export Transactions (CSV)</span>
+      </a>
+
+      <button type="button" class="btn btn-indigo" onclick="openSampleModal()">
+        Load Sample Employee Data
+      </button>
+
+      <form method="POST" action="{{ url_for('account.settings') }}" onsubmit="return confirm('Permanently delete all income, expense, and budget records from your account?');">
+        <input type="hidden" name="action" value="clear_data">
+        <button type="submit" class="btn btn-danger-outline">Clear My Records</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Session / Logout -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title-group">
+        <span class="card-icon danger">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </span>
+        <div>
+          <h2 class="card-title">Session &amp; Sign Out</h2>
+          <p class="card-subtitle">End your current authenticated FINZO session</p>
+        </div>
+      </div>
+    </div>
+    <p class="text-muted" style="font-size:0.9rem; margin-top:0;">
+      Signed in as <strong>{{ current_user.full_name }}</strong>. Your data stays securely saved under your account whenever you return.
+    </p>
+    <a href="{{ url_for('public.logout') }}" class="btn btn-danger">Logout of FINZO</a>
+  </div>
+</section>
+
+<!-- Load Sample Employee Data Modal -->
+<div class="modal-overlay" id="loadSampleModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 class="modal-title">Load Sample Employee Data</h3>
+      <button type="button" class="alert-close" onclick="window.FINZO.closeModal('loadSampleModal')">&times;</button>
+    </div>
+    <p class="text-muted" style="font-size:0.88rem; margin-top:0;">
+      Enter your monthly income to generate 6 months of realistic salary and categorized expense records across Food, Shopping, Transportation, Rent, Entertainment, Education, and Bills.
+    </p>
+
+    <form method="POST" action="{{ url_for('account.settings') }}" id="loadSampleForm">
+      <input type="hidden" name="action" value="load_sample">
+
+      <div class="form-group">
+        <label class="form-label" for="sample_monthly_income">Monthly Income ({{ currency }})</label>
+        <input
+          class="form-control"
+          type="number"
+          id="sample_monthly_income"
+          name="monthly_income"
+          min="1000"
+          max="10000000"
+          step="1"
+          placeholder="e.g. 25000"
+          required
+        >
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <span class="text-muted" style="display:block; font-size:0.78rem; font-weight:600; margin-bottom:6px;">Quick Income Presets:</span>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          {% for preset in [15000, 25000, 30000, 40000, 50000] %}
+            <button type="button" class="btn btn-outline btn-sm sample-preset-btn" data-amount="{{ preset }}" onclick="selectIncomePreset({{ preset }}, this)">
+              {{ preset|money(currency) }}
+            </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if has_existing_data %}
+        <div class="alert alert-warning" style="margin-bottom:12px; font-size:0.84rem;">
+          <span><strong>Existing data detected:</strong> Loading sample data will replace your current records to prevent duplicates.</span>
+        </div>
+        <label class="checkbox-row" style="font-size:0.86rem; margin-bottom:12px;">
+          <input type="checkbox" id="confirm_replace" name="confirm_replace" required>
+          <span>I confirm replacing my existing records with this sample dataset</span>
+        </label>
+      {% endif %}
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="window.FINZO.closeModal('loadSampleModal')">Cancel</button>
+        <button type="submit" class="btn btn-indigo" id="generateSampleBtn">Generate Sample Data</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openSampleModal() {
+  var btn = document.getElementById("generateSampleBtn");
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "Generate Sample Data";
+  }
+  window.FINZO.openModal("loadSampleModal");
+  var input = document.getElementById("sample_monthly_income");
+  if (input) input.focus();
+}
+
+function selectIncomePreset(amount, el) {
+  var input = document.getElementById("sample_monthly_income");
+  if (input) input.value = amount;
+  document.querySelectorAll(".sample-preset-btn").forEach(function (b) {
+    b.classList.remove("btn-primary");
+    b.classList.add("btn-outline");
+  });
+  if (el) {
+    el.classList.remove("btn-outline");
+    el.classList.add("btn-primary");
+  }
+}
+
+(function () {
+  var form = document.getElementById("loadSampleForm");
+  if (!form) return;
+  form.addEventListener("submit", function (e) {
+    var input = document.getElementById("sample_monthly_income");
+    var val = Number(input ? input.value : 0);
+    if (!Number.isFinite(val) || val < 1000 || val > 10000000) {
+      e.preventDefault();
+      alert("Please enter a valid monthly income between 1,000 and 10,000,000.");
+      return;
+    }
+    var btn = document.getElementById("generateSampleBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Generating...";
+    }
+  });
+})();
+</script>
+{% endblock %}
