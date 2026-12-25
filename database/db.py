@@ -22,12 +22,12 @@ DEFAULT_CATEGORIES = [
     ("Other", "#64748B", "layers", 0, 9),
 ]
 
-
 class _PgCursorWrapper:
     """Thin wrapper so PostgreSQL cursors behave like sqlite3 cursors."""
 
-    def __init__(self, cursor):
+    def __init__(self, cursor, lastrowid=None):
         self._cursor = cursor
+        self.lastrowid = lastrowid
 
     def fetchone(self):
         return self._cursor.fetchone()
@@ -50,13 +50,28 @@ class _PgConnectionWrapper:
         self._conn = conn
 
     def execute(self, query, params=None):
-        pg_query = query.replace("?", "%s")
+        pg_query = query.replace("?", "%s").strip().rstrip(";")
+        is_insert = (
+            pg_query.upper().startswith("INSERT INTO")
+            and "RETURNING" not in pg_query.upper()
+            and "ON CONFLICT" not in pg_query.upper()
+        )
+        if is_insert:
+            pg_query = f"{pg_query} RETURNING id"
+
         cur = self._conn.cursor(cursor_factory=RealDictCursor)
         if params is None:
             cur.execute(pg_query)
         else:
             cur.execute(pg_query, params)
-        return _PgCursorWrapper(cur)
+
+        lastrowid = None
+        if is_insert:
+            row = cur.fetchone()
+            if row and "id" in row:
+                lastrowid = row["id"]
+
+        return _PgCursorWrapper(cur, lastrowid=lastrowid)
 
     def commit(self):
         self._conn.commit()
@@ -66,6 +81,7 @@ class _PgConnectionWrapper:
 
     def close(self):
         self._conn.close()
+
 
 
 def _is_postgres(config):
